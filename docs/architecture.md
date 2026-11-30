@@ -5,7 +5,8 @@
 One page that maps the running system: what it is, what runs where, how a request and a write
 travel, the deploy topology, and what the project deliberately does not build. Pattern docs own the
 rules, feature docs own per-scope contracts, and `docs/ops/` owns the procedures; this doc owns the
-shape and links to them.
+shape and links to them. How a change moves through the tree, including the skill to load at each
+step, is [patterns/change-workflow.md](patterns/change-workflow.md).
 
 ## Context
 
@@ -117,8 +118,11 @@ frontend artifact, no alternative frontend framework — live in the root [`AGEN
 ## Pointers
 
 - Index: [README.md](README.md)
+- Change workflow and skill routing: [patterns/change-workflow.md](patterns/change-workflow.md)
 - Wire contract: [api/openapi.yaml](api/openapi.yaml)
 - Go rules: [patterns/go/](patterns/go/); web rules: [patterns/web/](patterns/web/)
+- Slice review: [patterns/reviews.md](patterns/reviews.md); whole-app review:
+  [ops/release-review.md](ops/release-review.md)
 - Operations: [ops/deploy.md](ops/deploy.md), [ops/backup.md](ops/backup.md),
   [ops/restore.md](ops/restore.md)
 - Per-scope contracts: the `AGENTS.md` beside the code, mapped in the root

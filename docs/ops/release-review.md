@@ -51,10 +51,12 @@ infrastructure, and ripple effects.
 12. **Lenses are agent roles, not people.** One agent wears the batch's lens; the owner pairs on the
     VPS-adjacent platform batches, where VPS access is needed.
 13. **Fixes ride normal tags.** There is no special review release. Hard findings are fixed before
-    their batch closes, regression tests are written first, and every fix leaves `make check` green.
+    their batch closes, regression tests are written first, and every fix runs `make go-fix` before
+    `make check` and leaves both green.
 14. **Review lines are static.** A reviewer reads and reports; it does not run build, test, lint, or
-    format commands unless the owner asks. An agent tasked to implement or fix code runs the gates
-    its change needs (rule 13).
+    format commands unless the owner asks. The read-only rule and its owner exception live in
+    [reviews.md](../patterns/reviews.md) rule 3. An agent tasked to implement or fix code runs the
+    gates its change needs (rule 13).
 
 ## Pattern
 
@@ -92,7 +94,8 @@ Passes run ripple-ascending — smallest ripple first, refactors last.
    the tooling choice for this batch.
 2. **Review.** Run the three review lines against the subtree.
 3. **Rule.** Put every finding to the owner: fix now, park with a recorded ruling, or accept.
-4. **Fix and validate.** Fix hard findings before the batch closes, tests first; run `make check`.
+4. **Fix and validate.** Fix hard findings before the batch closes, tests first; run `make go-fix`,
+   then `make check`.
 5. **Stop.** Write the batch's findings and rulings in the review workspace and update the pass
    summary. The batch boundary is the only legal pause point.
 
@@ -107,7 +110,7 @@ Passes run ripple-ascending — smallest ripple first, refactors last.
 
 ### Definition of done
 
-- Every pass closed; zero open `blocker`/`major` findings; `make check` green.
+- Every pass closed; zero open `blocker`/`major` findings; `make go-fix` and `make check` green.
 - The root `AGENTS.md` and the latest pass summary describe the current state.
 - The review workspace holds the current inventory, findings, and rulings.
 
@@ -210,15 +213,29 @@ dependencies, and the review adds no Go dependencies.
 
 ### Skills
 
-| Step                              | Skill                                                    |
-| --------------------------------- | -------------------------------------------------------- |
-| Research                          | `research`                                               |
-| Review — both axes                | `code-review`                                            |
-| Review — architecture vocabulary  | `codebase-design`                                        |
-| Review — hard findings            | `diagnosing-bugs`                                        |
-| Rulings                           | `grilling`; `domain-modeling` for records or terminology |
-| Fixes                             | `tdd`                                                    |
-| Writing or editing this procedure | `writing-for-agents`                                     |
+Every review agent loads `caveman` first. For the Go work inside any batch, load `golang-how-to`
+and the concern skill from [change-workflow.md](../patterns/change-workflow.md). Review-lens
+definitions and their skills live in [reviews.md](../patterns/reviews.md); `code-review` is a
+main-agent checklist only.
+
+| Pass lens       | Primary skill                    | Add when                                                    |
+| --------------- | -------------------------------- | ----------------------------------------------------------- |
+| Product         | none; the inventory docs         | `domain-modeling` for terminology only                      |
+| Principal/Staff | `codebase-design`                | `golang-how-to` then the concern skill                      |
+| QA              | `golang-testing`                 | web pattern docs for web work; `tdd` for a fix (main agent) |
+| AppSec          | `security-audit` (guidance mode) | `golang-security`, `golang-safety`, `golang-database`       |
+| DevOps          | `golang-continuous-integration`  | `golang-dependency-management`, `golang-lint`               |
+| SRE             | `golang-observability`           | `golang-concurrency`, `golang-context`, `golang-database`   |
+
+Main-agent aids, never reviewer writes:
+
+| Need                              | Skill                       | Note                                                                       |
+| --------------------------------- | --------------------------- | -------------------------------------------------------------------------- |
+| Research                          | `research`                  | Write to `.scratch/review/`, never the tree                                |
+| Review checklist                  | `code-review`               | Main agent only; repo protocol overrides its fixed point, spawn, and setup |
+| Rulings                           | `grilling`                  | `domain-modeling` for terminology only; the ruling goes in the owning doc  |
+| Fixes                             | `tdd`, `golang-refactoring` | Then `make go-fix`, then `make check`                                      |
+| Writing or editing this procedure | `writing-for-agents`        | Docs only                                                                  |
 
 ## Examples
 
@@ -262,10 +279,13 @@ Pause after batch 4.3. Pass summary: release review, pass 4, next batch 4.4.
 ## Pointers
 
 - Index: [../README.md](../README.md)
+- Change step map and skill routing: [../patterns/change-workflow.md](../patterns/change-workflow.md)
+- Skill sources and the installation boundary: [../patterns/agent-skills.md](../patterns/agent-skills.md)
 - Per-slice review protocol: [../patterns/reviews.md](../patterns/reviews.md)
 - SQLite rules the platform checkpoint reviews against:
   [../patterns/go/sqlite.md](../patterns/go/sqlite.md)
 - Wire contract: [../api/openapi.yaml](../api/openapi.yaml)
-- The other operations: [deploy.md](deploy.md), [backup.md](backup.md), [restore.md](restore.md)
+- The other operations: [deploy.md](deploy.md), [backup.md](backup.md),
+  [restore.md](restore.md)
 - Package navigation: [../../AGENTS.md](../../AGENTS.md); middleware chain order:
   [../../internal/middleware/AGENTS.md](../../internal/middleware/AGENTS.md)

@@ -26,6 +26,7 @@ Read these in order before doing project work:
 
 1. [`docs/README.md`](docs/README.md) — the documentation index: pattern docs, feature docs, operations and architecture docs, the wire contract.
 2. [`docs/patterns/docs-conventions.md`](docs/patterns/docs-conventions.md) — how docs, comments, and links are written and guarded.
+3. [`docs/patterns/change-workflow.md`](docs/patterns/change-workflow.md) — the step map: what to read, which skill to load, and what proves each step is done.
 
 Then read the documents relevant to the task.
 
@@ -66,6 +67,8 @@ records live in git history, never in the tree.
 17. **Stay on the newest released toolchain and the newest official guidance — backend and frontend.** The Go pin in `go.mod` (read it there; never bake a version into a doc) tracks the newest released Go: bump it when a newer release lands, and refresh the pattern docs in the same commit. A superseded idiom is never kept as current advice, and new code is never written against an older release. Docs describe the pinned toolchain and name an introducing release only as the historical fact of when a feature arrived; they never bake a version in. The same rule governs the web tree — newest released Lit/Vite/TypeScript and the newest official guidance — and its pattern docs state it there when the web slice lands. The Go side lives in [`docs/patterns/go/toolchain.md`](docs/patterns/go/toolchain.md).
 18. **Reviews are read-only; reviewers do not run the gates.** A review pass or adversarial reviewer reads and reports — it runs `make check` or any build, test, lint, or format command only when the owner asks. An agent tasked with implementing or fixing code runs the gates its change needs. The main agent runs the gates before spawning reviewers and again after fixes; the reviewers' tool discipline and the shared context pack are in [`docs/patterns/reviews.md`](docs/patterns/reviews.md).
 19. **Go and Bun dependency updates are owner-gated.** Never run a dependency-update command on your own initiative — `go get -u ./...`, `go get <module>@latest`, `go mod tidy` as an update pass, `bun update`, `bun add <package>@latest`, or an equivalent — against `go.mod`/`go.sum` or `package.json`/`bun.lock`. Whenever work is initiated (a session, a pass, a batch, or a slice), ask the owner once whether to run the update commands first, naming the command and the manifest it would touch; run them only on the owner's word. A bump is validated by `make check` and is never logged in docs (rule 17).
+20. **Load the skill that matches the step, not every installed skill.** The step map and concern routing live in [`docs/patterns/change-workflow.md`](docs/patterns/change-workflow.md); the upstream sources and installation boundary live in [`docs/patterns/agent-skills.md`](docs/patterns/agent-skills.md). Skills advise; pattern docs rule, and a library-specific skill never authorizes a new dependency.
+21. **Read gate output in sections.** `make check` can print more than an agent tool returns. Run its parts — `make docs-lint`, `make go-lint`, `make go-test`, `make workflow-lint`, `make deploy-lint`, `make web-lint`, `make web-build`, `make web-test` — or capture the log under `.scratch/` and read its tail. Never judge the gate from a truncated stream.
 
 ## Document Map by Task
 
@@ -75,15 +78,18 @@ environment), the system map ([`docs/architecture.md`](docs/architecture.md)), a
 [`docs/api/openapi.yaml`](docs/api/openapi.yaml) (the wire contract). Git history
 holds the retired planning documents and decision records.
 
-| Task                                                      | Read                                                   |
-| --------------------------------------------------------- | ------------------------------------------------------ |
-| Go rules: structure, errors, logging, SQL                 | [`docs/patterns/go/`](docs/patterns/go/)               |
-| Web rules: components, CSS, testing                       | [`docs/patterns/web/`](docs/patterns/web/)             |
-| API and data requirements                                 | [`docs/api/openapi.yaml`](docs/api/openapi.yaml)       |
-| System shape: context, containers, flows, deploy topology | [`docs/architecture.md`](docs/architecture.md)         |
-| Deployment, backup, restore                               | [`docs/ops/`](docs/ops/)                               |
-| Adversarial review of a slice or branch                   | [`docs/patterns/reviews.md`](docs/patterns/reviews.md) |
-| A scope's contracts                                       | its `AGENTS.md` — see Package Navigation below         |
+| Task                                                      | Read                                                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Go rules: structure, errors, logging, SQL                 | [`docs/patterns/go/`](docs/patterns/go/)                               |
+| Web rules: components, CSS, testing                       | [`docs/patterns/web/`](docs/patterns/web/)                             |
+| API and data requirements                                 | [`docs/api/openapi.yaml`](docs/api/openapi.yaml)                       |
+| System shape: context, containers, flows, deploy topology | [`docs/architecture.md`](docs/architecture.md)                         |
+| Deployment, backup, restore                               | [`docs/ops/`](docs/ops/)                                               |
+| How to approach a change, and which skill to load         | [`docs/patterns/change-workflow.md`](docs/patterns/change-workflow.md) |
+| Skill sources and the installation boundary               | [`docs/patterns/agent-skills.md`](docs/patterns/agent-skills.md)       |
+| Adversarial review of a slice or branch                   | [`docs/patterns/reviews.md`](docs/patterns/reviews.md)                 |
+| Whole-app review before a stable release                  | [`docs/ops/release-review.md`](docs/ops/release-review.md)             |
+| A scope's contracts                                       | its `AGENTS.md` — see Package Navigation below                         |
 
 ## Package Navigation
 
@@ -133,11 +139,11 @@ gotchas, and pointers. Pattern-level rules live in [`docs/patterns/`](docs/patte
 
 ## Before Implementing a Slice
 
-1. Classify every input as stored-data evidence, a decided target, an open choice, or deferred future work.
-2. Resolve only the choices that block this slice, with the owner; the ruling lands in the pattern or feature doc it belongs to.
-3. Agree the definition of ready, acceptance criteria, and tests.
-4. Implement and review one small vertical slice.
-5. Update the pattern doc and the feature doc that the slice changed.
+Use [`docs/patterns/change-workflow.md`](docs/patterns/change-workflow.md) as the step map: it names
+what to read, the skill for each step, the test and doc obligations, and the closing gates. The
+short form stays non-negotiable: classify every input; resolve only blocking choices with the owner
+and record the ruling; agree ready, acceptance, and tests; implement one small vertical slice;
+update the owning docs; review; gate.
 
 ## Do Not
 
