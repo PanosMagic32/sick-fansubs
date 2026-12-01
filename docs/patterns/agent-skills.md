@@ -75,8 +75,19 @@ the project workflow. Load one only on an explicit owner request.
 
 ### Runtime tools
 
-- `modern-web-guidance` runs through `npx` and needs outbound network. The main agent may retrieve
-  guidance before a review and pass the facts in the context pack; a reviewer never runs it.
+- `modern-web-guidance` runs through `npx` or `pnpx` and needs outbound network. The main agent
+  owns every run; a reviewer never executes it. Run the preflight before web implementation and
+  before a web review: search one capability with a 2–5 word action query that names the UI
+  primitive, split multi-feature work into separate searches, rephrase once on weak results, and use
+  `list` only for a broad audit. Retrieve the matching guide and its discipline guide, record the
+  guide IDs and version in the change's scratch context, and check the implementation against them.
+- The repository browser policy overrides the guide's fallback default.
+  [web/toolchain.md](web/toolchain.md) rule 2 targets current engines with `build.target: "esnext"`
+  and no obsolete-browser floor; Baseline status is information, not a gate, and a guide fallback is
+  not added unless the owning web doc requires one.
+- Request network approval before the first run. When approval or network is unavailable, record
+  `Web guidance: not run: network unavailable`; do not present the guide as consulted. `legacy-scan`
+  is only for a broad modernization request, never a slice or release batch.
 - `golang-how-to` declares `gopls` for navigation. Use it when present; reading and editing can
   proceed without it, and no repository gate requires it.
 - `gopls`, `godig`, and `golangci-lint` are optional tools. Their absence is not a defect, and
@@ -97,7 +108,8 @@ concern skills. The step map, tests, and gates are in [change-workflow.md](chang
 
 A web dialog change loads `caveman` and `modern-web-guidance`, then follows the web component and
 CSS pattern docs. A web review loads the Accessibility, Standards, and Spec lenses; the main agent
-handles any `modern-web-guidance` retrieval before the spawn.
+runs the `modern-web-guidance` preflight before the spawn and puts the guide facts in the context
+pack.
 
 ## Gotchas
 

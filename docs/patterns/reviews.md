@@ -3,18 +3,22 @@
 ## Purpose
 
 The one agreed way to run a per-slice adversarial review before a commit or tag: the review lenses,
-the shared context every reviewer receives, the read-only rule, and the main agent's gate ownership.
+their skill routing, the shared context every reviewer receives, the read-only rule, and the main
+agent's gate ownership. This doc owns the per-slice lens vocabulary and reviewer skills.
 
 This is the diff review. The whole-application review that runs before a stable release is a
-different procedure ([release-review.md](../ops/release-review.md)); it never re-litigates a slice
-finding this review already closed.
+different procedure ([release-review.md](../ops/release-review.md)); it adds release-specific pass
+roles and links here for the lens definitions. It never re-litigates a slice finding this review
+already closed.
 
 ## Rules
 
 1. **State the fixed point and the complete scope.** A review names the commit or tag it starts
    from, the tracked working-tree changes, and every untracked file. `git diff` omits untracked
-   files, so the scope comes from `git status --porcelain` plus the changed-path list. Reviewers
-   inspect the changed files and the code they touch, not the whole tree.
+   files, so the scope comes from `git status --porcelain` plus the changed-path list. Confirm the
+   fixed point resolves and the changed-path list is non-empty before spawning; a bad ref or empty
+   scope fails at the main agent, not inside a lens. Reviewers inspect the changed files and the
+   code they touch, not the whole tree.
 2. **Spawn every lens in parallel.** Spec, Standards, Accessibility, Security, and any other lens
    the owner names start at the same time with read-only, disjoint review questions. Lenses run
    sequentially only when one lens's fixes would invalidate another lens's scope.
@@ -28,10 +32,10 @@ finding this review already closed.
    `.scratch/review/` or paste identical text into every prompt; a sub-agent cannot see the parent
    conversation.
 5. **Skills are loaded on demand; `caveman` is always first.** Every agent loads the `caveman`
-   skill before any other tool call. A Go reviewer then loads `golang-how-to`, followed by the
-   primary skill from the lens table below. `code-review` is a main-agent checklist only; it does
-   not run inside a lens. Loading a skill never authorizes edits, gates, network access, or
-   dependency changes.
+   skill before any other tool call. A Go reviewer then loads `golang-how-to`, then the lens's
+   primary skill and every applicable secondary at the same time. `code-review` is a main-agent
+   checklist only; it does not run inside a lens. Loading a skill never authorizes edits, gates,
+   network access, or dependency changes.
 6. **Tool use is batched and read-only.** Prefer the repository tools (`read_file`, `grep`,
    `find_path`, `list_directory`) over shell commands. When a shell is needed, group related
    read-only commands into one call, use `--no-pager` for git, and never request network,
@@ -40,9 +44,10 @@ finding this review already closed.
    observed evidence, the impact, and a recommended fix. Mark anything inferred rather than
    verified. A finding is a report to the main agent, never an edit.
 8. **The main agent triages before fixing.** Verify each finding against the current code. Fix a
-   blocker immediately. Take behavior, security, or policy choices to the owner and record the
-   ruling in the pattern or feature doc that owns the fact. Never weaken a guard to make a finding
-   disappear.
+   blocker immediately. Keep the Spec and Standards reports separate through triage; a pass on one
+   axis never hides a failure on the other. Take behavior, security, or policy choices to the owner
+   and record the ruling in the pattern or feature doc that owns the fact. Never weaken a guard to
+   make a finding disappear.
 9. **A pre-existing issue is still reported.** "Outside this slice" is not a disposition. The owner
    decides fix now, park with a ruling, or accept; the review never silently drops the finding.
 10. **Docs and tests travel with the fix.** A fix updates the owning pattern or feature doc, adds or
@@ -69,28 +74,55 @@ finding this review already closed.
 The default four are Spec, Standards (including Platform), Accessibility, and Security. Add
 Correctness or Architecture when the owner names them.
 
+The Standards lens carries the Fowler smell baseline. Documented repo rules override it, every smell
+is a judgment call, and tooling-enforced rules are skipped.
+
+The Security lens runs `security-audit` in guidance mode only: no six-phase audit, no output
+directory, and no live probe. A full audit runs only on an explicit owner request. A finding needs a
+lower-trust principal, an accepted input or action, a crossed boundary, an affected resource, and an
+observed result. A candidate blocked by a missing deployment or browser fact is reported as
+`needs-validation` with no severity.
+
 ### Lens skills
 
 A Go review loads `caveman`, then `golang-how-to`, then the primary skill for its lens, if any.
-Add a secondary skill only when the batch touches its concern.
+A web review loads `caveman`; no primary web reviewer skill is installed, so it reads the [web
+pattern docs](web/) and the scope's `AGENTS.md`. The main agent runs the `modern-web-guidance` preflight
+before the spawn when network is available: search the capability, retrieve the matching guide and
+its discipline guide, and record the guide IDs and version in the context pack. The pack also states
+the repository browser policy ([web/toolchain.md](web/toolchain.md) rule 2: current engines, `esnext`,
+no obsolete-browser floor); the guide's Baseline fallback default never overrides it. No reviewer
+runs `npx` or uses the network; `legacy-scan` belongs to a broad modernization request, not a slice
+review. A mixed diff follows both lines for its Go and web files. Load the primary skill and every
+applicable secondary at the same time.
 
-| Lens         | Primary skill                                        | Add when                                                                                                                                      |
-| ------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spec         | the wire contract and feature docs; no primary skill | `code-review` as a main-agent checklist; `golang-structs-interfaces`, `golang-error-handling`, `golang-database` for DTO, error, or SQL scope |
-| Standards    | `golang-how-to`                                      | `golang-code-style`, `golang-naming`, `golang-documentation`, `golang-modernize`, `golang-lint`                                               |
-| Correctness  | `golang-how-to`                                      | `golang-safety`, `golang-error-handling`, `golang-concurrency`, `golang-context`, `golang-database`, `golang-testing`                         |
-| Architecture | `codebase-design`                                    | `golang-design-patterns`, `golang-structs-interfaces`, `golang-project-layout`; `golang-refactoring` for fixes                                |
-| Security     | `security-audit` (guidance mode)                     | `golang-security`, `golang-safety`, `golang-database`                                                                                         |
-| Platform     | `golang-how-to`                                      | `golang-cli`, `golang-continuous-integration`, `golang-dependency-management`, `golang-observability`                                         |
+| Lens          | Primary skill                                                                           | Add when                                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spec          | the wire contract and feature docs; no primary skill                                    | `code-review` as a main-agent checklist; `golang-structs-interfaces`, `golang-error-handling`, `golang-database` for DTO, error, or SQL scope            |
+| Standards     | `golang-how-to` for Go; [web pattern docs](web/) for web                                | `golang-code-style`, `golang-naming`, `golang-documentation`, `golang-modernize`, `golang-lint`                                                          |
+| Correctness   | `golang-how-to` for Go; [web testing docs](web/testing.md) for web                      | `golang-safety`, `golang-error-handling`, `golang-concurrency`, `golang-context`, `golang-database`, `golang-testing`                                    |
+| Architecture  | `codebase-design`                                                                       | `golang-design-patterns`, `golang-structs-interfaces`, `golang-project-layout`; `golang-refactoring` for fixes                                           |
+| Accessibility | [web component](web/components.md) and [CSS pattern docs](web/css.md); no primary skill | main-agent `modern-web-guidance` preflight for platform accessibility facts                                                                              |
+| Security      | `security-audit` (guidance mode)                                                        | `golang-security`, `golang-safety`, `golang-lint`, `golang-database`; main-agent `modern-web-guidance` preflight for web escaping, URL, and cookie facts |
+| Platform      | `golang-how-to` for Go; the [web toolchain docs](web/toolchain.md) for web              | `golang-cli`, `golang-continuous-integration`, `golang-dependency-management`, `golang-observability`                                                    |
 
 `code-review` is a main-agent checklist only. It computes its own fixed-point diff and spawns both
 axes, so running it inside a lens duplicates work and can miss untracked files. The repository
 context pack, fixed point, and read-only rules override its defaults. Do not ask the user to run
 `/setup-matt-pocock-skills`; this repo uses its own docs and slice workflow.
 
-Web Accessibility review uses the web component and CSS pattern docs. `modern-web-guidance` is a
-main-agent preflight aid: the main agent may retrieve it before the spawn and put the relevant facts
-in the context pack. No reviewer runs `npx` or uses the network.
+### Main-agent `code-review` checklist
+
+When the main agent uses `code-review` as a checklist:
+
+1. Pin the fixed point, confirm it resolves, and confirm the diff is non-empty.
+2. Read the spec from the wire contract and the scope feature docs. This repository has no issue
+   tracker, so never ask for `/setup-matt-pocock-skills`.
+3. Collect every pattern and feature doc that governs the changed files. Add the Fowler smell
+   baseline; repo rules override it, and every smell is a judgment call.
+4. Run Standards and Spec as separate reviewers with fresh context. Report them separately and do
+   not rerank one axis against the other.
+5. Use the repository scope from rule 1, not the skill's `<fixed-point>...HEAD` diff.
 
 The implementation, test, and documentation step map is [change-workflow.md](change-workflow.md).
 
@@ -100,6 +132,8 @@ The implementation, test, and documentation step map is [change-workflow.md](cha
 Scope: <branch> working tree against <fixed point>
 Changed paths: <tracked list; mark untracked files>
 Governing docs: <pattern docs, feature docs, wire contract>
+Web guidance: <Modern Web Guidance guide IDs and version, or "not run: network unavailable">
+Browser policy: <current engines, esnext, no obsolete-browser floor; guide fallbacks are not a gate>
 Owner rulings: <accepted decisions and constraints>
 Gate state: <command and result, run before spawn>
 Out of scope: <earlier slices, dependency bumps outside the change>
@@ -123,20 +157,21 @@ Output: per-finding blocks plus a short "areas checked" list
 The lens tables above own reviewer routing. This table separates reviewer aids from main-agent
 follow-up work.
 
-| Need                                | Skill                | Mode                                                                                         |
-| ----------------------------------- | -------------------- | -------------------------------------------------------------------------------------------- |
-| Every session, every agent          | `caveman`            | Both                                                                                         |
-| Go review routing                   | `golang-how-to`      | Reviewer                                                                                     |
-| Main-agent review checklist         | `code-review`        | Main agent only; repo protocol overrides its fixed point, spawn, and setup                   |
-| Architecture lens                   | `codebase-design`    | Reviewer                                                                                     |
-| Security lens                       | `security-audit`     | Reviewer, guidance mode; full audit only on owner request                                    |
-| Owner ruling or stress test         | `grilling`           | Main agent                                                                                   |
-| Terminology                         | `domain-modeling`    | Main agent; terminology only, rulings go in the owning doc, no `GLOSSARY.md` or ADR creation |
-| Regression test or fix              | `tdd`                | Main agent after review                                                                      |
-| Hard failure or performance finding | `diagnosing-bugs`    | Main agent after review                                                                      |
-| Editing docs                        | `writing-for-agents` | Main agent                                                                                   |
-| Primary-source research             | `research`           | Main agent; output goes to `.scratch/review/`                                                |
-| Discovering an ecosystem skill      | `find-skills`        | Outside review; owner-gated install, no `npx` during review                                  |
+| Need                                | Skill                 | Mode                                                                                         |
+| ----------------------------------- | --------------------- | -------------------------------------------------------------------------------------------- |
+| Every session, every agent          | `caveman`             | Both                                                                                         |
+| Go review routing                   | `golang-how-to`       | Reviewer                                                                                     |
+| Main-agent review checklist         | `code-review`         | Main agent only; repo protocol overrides its fixed point, spawn, and setup                   |
+| Architecture lens                   | `codebase-design`     | Reviewer                                                                                     |
+| Security lens                       | `security-audit`      | Reviewer, guidance mode; full audit only on owner request                                    |
+| Web guidance preflight              | `modern-web-guidance` | Main agent before a web spawn; guide IDs and version in the context pack                     |
+| Owner ruling or stress test         | `grilling`            | Main agent                                                                                   |
+| Terminology                         | `domain-modeling`     | Main agent; terminology only, rulings go in the owning doc, no `GLOSSARY.md` or ADR creation |
+| Regression test or fix              | `tdd`                 | Main agent after review                                                                      |
+| Hard failure or performance finding | `diagnosing-bugs`     | Main agent after review                                                                      |
+| Editing docs                        | `writing-for-agents`  | Main agent                                                                                   |
+| Primary-source research             | `research`            | Main agent; output goes to `.scratch/review/`                                                |
+| Discovering an ecosystem skill      | `find-skills`         | Outside review; owner-gated install, no `npx` during review                                  |
 
 ## Examples
 

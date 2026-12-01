@@ -2,9 +2,9 @@
 
 ## Purpose
 
-The whole-application review that runs before every stable release: the agent lenses that run it,
-the research-first and batch protocols, the ripple-ascending pass order, the findings model, and
-the owner gates that close it.
+The whole-application review that runs before every stable release: the agent pass lenses that run
+it, the research-first and batch protocols, the ripple-ascending pass order, the findings model,
+and the owner gates that close it.
 
 This is a process review, not a diff review. Every change already passes its own adversarial review
 under [reviews.md](../patterns/reviews.md); this one targets cross-cutting drift that accumulated
@@ -29,9 +29,9 @@ infrastructure, and ripple effects.
    inside a pass: smallest ripple first. The owner may adjust the batch order at pass start.
 6. **Three review lines per batch.** Standards: the documented repo rules, with the Fowler smell
    baseline as a fallback — documented rules override the baseline, and a smell is a judgment call,
-   never a hard violation. Spec: accepted behavior against the wire contract and feature docs. Lens:
-   the checklist of the lens the batch header names. The per-slice protocol, including the shared
-   context pack and the parallel spawn sequence, is [reviews.md](../patterns/reviews.md).
+   never a hard violation. Spec: accepted behavior against the wire contract and feature docs. Pass
+   lens: the checklist of the pass lens the batch header names. The per-slice protocol, lens
+   vocabulary, and skill routing are owned by [reviews.md](../patterns/reviews.md).
 7. **Findings carry a severity** — `blocker`, `major`, `minor`, or `nit` (table below). A `blocker`
    is fixed immediately on discovery; it never waits for the pass gate.
 8. **Owner gates.** A pass closes by owner ruling on its written summary; the ruling needs no
@@ -48,8 +48,8 @@ infrastructure, and ripple effects.
     context briefs, findings, and rulings live in a gitignored scratch directory
     (`.scratch/review/`); nothing there is a durable home. This procedure does not duplicate the
     inventory.
-12. **Lenses are agent roles, not people.** One agent wears the batch's lens; the owner pairs on the
-    VPS-adjacent platform batches, where VPS access is needed.
+12. **Pass lenses are agent roles, not people.** One agent wears the batch's pass lens; the owner
+    pairs on the VPS-adjacent platform batches, where VPS access is needed.
 13. **Fixes ride normal tags.** There is no special review release. Hard findings are fixed before
     their batch closes, regression tests are written first, and every fix runs `make go-fix` before
     `make check` and leaves both green.
@@ -60,11 +60,13 @@ infrastructure, and ripple effects.
 
 ## Pattern
 
-### Lenses
+### Pass lenses
 
-Roles are **review lenses for the agent**, not humans. Each batch header names the lens.
+Pass lenses are **agent roles**, not humans. Each batch header names the pass lens. The pass lens
+selects the release work; the per-slice lens vocabulary and reviewer skills stay in
+[reviews.md](../patterns/reviews.md).
 
-| Lens                     | Pass | Reviews for                                              |
+| Pass lens                | Pass | Reviews for                                              |
 | ------------------------ | ---- | -------------------------------------------------------- |
 | Product                  | 0    | Inventory, scope, Greek copy, nice-to-have gating        |
 | Principal/Staff engineer | 1    | Architecture, code quality, ripple analysis, types       |
@@ -72,6 +74,18 @@ Roles are **review lenses for the agent**, not humans. Each batch header names t
 | AppSec                   | 3    | Authorization, sessions, CSRF, validation, secrets       |
 | DevOps engineer          | 4    | Docker, CI/CD, deploy scripts, build pipeline            |
 | SRE                      | 4    | Runtime config, SQLite safeguards, backup, sweeps        |
+
+Each batch still runs the per-slice Spec and Standards lines. Map the pass lens to the additional
+per-slice lens:
+
+| Pass lens                | Additional per-slice lens  |
+| ------------------------ | -------------------------- |
+| Product                  | none; owner validation     |
+| Principal/Staff engineer | Architecture, Correctness  |
+| QA engineer              | Correctness, Accessibility |
+| AppSec                   | Security                   |
+| DevOps engineer          | Platform                   |
+| SRE                      | Platform                   |
 
 ### Passes
 
@@ -107,6 +121,9 @@ Passes run ripple-ascending — smallest ripple first, refactors last.
 | `major`   | Clear defect or contract drift; fixed before done, or parked by owner ruling.     |
 | `minor`   | Improvement worth recording; batched or deferred by owner ruling.                 |
 | `nit`     | Cosmetic; recorded, never blocking.                                               |
+
+A confirmed `security-audit` finding maps critical/high to `blocker`, medium to `major`, low to
+`minor`, and informational to `nit`. A `needs-validation` candidate keeps no severity.
 
 ### Definition of done
 
@@ -145,6 +162,14 @@ and the findings come back for review together.
 The research step chooses tooling per batch. The intended defaults are axe-core for accessibility
 and a manual Lighthouse run for SEO and performance; these are batch choices, not fixed
 dependencies, and the review adds no Go dependencies.
+
+For web batches, the main agent runs the `modern-web-guidance` preflight before the spawn when
+network is available: search the capability, retrieve the matching guide and its discipline guide,
+and record the guide IDs and version in the context pack. The pack also states the repository
+browser policy ([web/toolchain.md](../patterns/web/toolchain.md) rule 2: current engines, `esnext`,
+no obsolete-browser floor); the guide's Baseline fallback default never overrides it. Reviewers read
+the facts; they never run `npx` or use the network. `legacy-scan` is only for a broad modernization
+request, not a feature batch.
 
 - **2.1 Core and shell.** App bootstrap, router, protected-content flash, click interception,
   popstate, header breakpoints, footer, loading/empty/error/retry states.
@@ -213,19 +238,25 @@ dependencies, and the review adds no Go dependencies.
 
 ### Skills
 
-Every review agent loads `caveman` first. For the Go work inside any batch, load `golang-how-to`
-and the concern skill from [change-workflow.md](../patterns/change-workflow.md). Review-lens
-definitions and their skills live in [reviews.md](../patterns/reviews.md); `code-review` is a
-main-agent checklist only.
+Every review agent loads `caveman` first. For the Go work inside any batch, load `golang-how-to`,
+then the concern skill from [change-workflow.md](../patterns/change-workflow.md) and every
+applicable secondary at the same time. For web work, follow the web review routing in
+[reviews.md](../patterns/reviews.md). Review-lens definitions and their skills live there;
+`code-review` is a main-agent checklist only.
 
-| Pass lens       | Primary skill                    | Add when                                                    |
-| --------------- | -------------------------------- | ----------------------------------------------------------- |
-| Product         | none; the inventory docs         | `domain-modeling` for terminology only                      |
-| Principal/Staff | `codebase-design`                | `golang-how-to` then the concern skill                      |
-| QA              | `golang-testing`                 | web pattern docs for web work; `tdd` for a fix (main agent) |
-| AppSec          | `security-audit` (guidance mode) | `golang-security`, `golang-safety`, `golang-database`       |
-| DevOps          | `golang-continuous-integration`  | `golang-dependency-management`, `golang-lint`               |
-| SRE             | `golang-observability`           | `golang-concurrency`, `golang-context`, `golang-database`   |
+The AppSec pass uses `security-audit` in guidance mode only; full audit mode runs only on an
+explicit owner request. A security finding names the lower-trust principal, accepted input or
+action, crossed boundary, affected resource, and observed result; a candidate blocked by a missing
+deployment or browser fact is `needs-validation` with no severity.
+
+| Pass lens       | Primary skill                                                                    | Add when                                                                                                |
+| --------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Product         | none; the inventory docs                                                         | `domain-modeling` for terminology only                                                                  |
+| Principal/Staff | `codebase-design`                                                                | `golang-how-to`, then the concern skill and every applicable secondary together                         |
+| QA              | `golang-testing` for Go; [web testing rules](../patterns/web/testing.md) for web | `tdd` for a fix (main agent); main-agent `modern-web-guidance` preflight for accessibility or SEO facts |
+| AppSec          | `security-audit` (guidance mode)                                                 | `golang-security`, `golang-safety`, `golang-lint`, `golang-database`                                    |
+| DevOps          | `golang-continuous-integration`                                                  | `golang-dependency-management`, `golang-lint`                                                           |
+| SRE             | `golang-observability`                                                           | `golang-concurrency`, `golang-context`, `golang-database`                                               |
 
 Main-agent aids, never reviewer writes:
 
@@ -233,13 +264,14 @@ Main-agent aids, never reviewer writes:
 | --------------------------------- | --------------------------- | -------------------------------------------------------------------------- |
 | Research                          | `research`                  | Write to `.scratch/review/`, never the tree                                |
 | Review checklist                  | `code-review`               | Main agent only; repo protocol overrides its fixed point, spawn, and setup |
+| Web guidance preflight            | `modern-web-guidance`       | Main agent before a web batch; guide IDs and version in the context pack   |
 | Rulings                           | `grilling`                  | `domain-modeling` for terminology only; the ruling goes in the owning doc  |
 | Fixes                             | `tdd`, `golang-refactoring` | Then `make go-fix`, then `make check`                                      |
 | Writing or editing this procedure | `writing-for-agents`        | Docs only                                                                  |
 
 ## Examples
 
-A batch header names the pass, the lens, and the batch:
+A batch header names the pass, the pass lens, and the batch:
 
 ```markdown
 ## Pass 4 — Platform (DevOps + SRE) — batch 4.5, SQLite runtime and SQL safeguards

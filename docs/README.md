@@ -26,7 +26,7 @@ How to write and structure any of these: [patterns/docs-conventions.md](patterns
 | [patterns/docs-conventions.md](patterns/docs-conventions.md) | Documentation structure, skeletons, links, the docs guard                 |
 | [patterns/change-workflow.md](patterns/change-workflow.md)   | From context to commit: step map, skill routing, gates                    |
 | [patterns/agent-skills.md](patterns/agent-skills.md)         | Skill sources, runtime tools, and the installation boundary               |
-| [patterns/reviews.md](patterns/reviews.md)                   | Per-slice adversarial review: parallel lenses, shared context, read-only  |
+| [patterns/reviews.md](patterns/reviews.md)                   | Per-slice review: lenses, skill routing, shared context, read-only        |
 | [patterns/go/structure.md](patterns/go/structure.md)         | Package layout, naming, imports, interfaces, statements                   |
 | [patterns/go/comments.md](patterns/go/comments.md)           | Doc comments, package comments, in-body comments                          |
 | [patterns/go/testing.md](patterns/go/testing.md)             | Test names, tables, failure messages, fixtures                            |
@@ -56,7 +56,7 @@ staged restore and its drill.
 | [ops/backup.md](ops/backup.md)                 | The daily unit, encryption, retention, triggers, the off-VPS push, bring-up        |
 | [ops/restore.md](ops/restore.md)               | The fail-closed staged restore and the quarterly loss-of-VPS drill                 |
 | [ops/currency.md](ops/currency.md)             | Dependency currency: Dependabot, the weekly drift/vulnerability report, VPS checks |
-| [ops/release-review.md](ops/release-review.md) | Whole-app review before stable releases: lenses, passes, findings, gates           |
+| [ops/release-review.md](ops/release-review.md) | Whole-app review before stable releases: pass lenses, passes, findings, gates      |
 
 ## Feature docs
 
