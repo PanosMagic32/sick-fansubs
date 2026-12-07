@@ -46,7 +46,7 @@ EXPOSE 8080
 CMD ["air", "-c", ".air.toml"]
 
 # ── Stage 3: Runtime ─────────────────────────────────
-FROM alpine:3.24 AS prod
+FROM alpine:3.25 AS prod
 WORKDIR /app
 
 # ca-certificates for any future HTTPS outbound calls.

@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -o restore ./cmd/restore
 
-FROM alpine:3.24
+FROM alpine:3.25
 WORKDIR /app
 RUN apk add --no-cache ca-certificates && \
     addgroup -S -g 1000 app && adduser -S -u 1000 -G app app && \
