@@ -3,11 +3,11 @@ module sick-fansubs
 go 1.27.4
 
 require (
-	filippo.io/age v1.3.2
+	filippo.io/age v1.4.0
 	github.com/SherClockHolmes/webpush-go v1.4.0
-	golang.org/x/crypto v0.59.0
-	golang.org/x/image v0.48.0
-	modernc.org/sqlite v1.63.0
+	golang.org/x/crypto v0.61.0
+	golang.org/x/image v0.49.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
@@ -30,7 +30,7 @@ require (
 	go.yaml.in/yaml/v4 v4.0.0-rc.3 // indirect
 	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/telemetry v0.0.0-20261124234621-1402bdb29cb5 // indirect
 	golang.org/x/tools v0.53.0 // indirect
 	golang.org/x/vuln v1.10.0 // indirect
