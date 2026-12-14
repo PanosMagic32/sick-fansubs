@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -o migrate ./cmd/migrate
 
-FROM alpine:3.24
+FROM alpine:3.25
 WORKDIR /app
 # Mirror the prod image's non-root user (pinned uid/gid 1000, compose
 # user: "1000:1000") and /app/data so the migrate profile can seed a
