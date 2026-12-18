@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # Hang-brake: a hung step otherwise holds the deploy concurrency group
     # for up to the 6 h default. Ceilings sit above the real durations;
     # they are hang-brakes, not cost policy.
@@ -76,7 +76,7 @@ jobs:
 
   build:
     needs: test
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: write
@@ -179,7 +179,7 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # One deploy at a time: two tags pushed back to back must not race on the
     # VPS's single-writer migrate window. Only the deploy job joins the group;
     # test/build runs for every tag, and a queued deploy is never dropped by a

@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # Hang-brake: a hung step otherwise holds the runner for up to the 6 h
     # default.
     timeout-minutes: 20

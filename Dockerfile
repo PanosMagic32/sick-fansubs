@@ -24,7 +24,7 @@ COPY web/ ./
 RUN bun run build
 
 # ── Stage 2: Build Go backend (embed frontend) ──────
-FROM golang:1.27.4-alpine3.24 AS backend
+FROM golang:1.27.5-alpine3.25 AS backend
 # APP_VERSION must be the BARE semantic version (e.g. 2.0.0-alpha.1, NO "v"
 # prefix): the footer renders "v" + this value, so a v-prefixed value
 # displays doubled ("vv2.0.0-alpha.1"). The default "dev" is bare too.
@@ -46,7 +46,7 @@ EXPOSE 8080
 CMD ["air", "-c", ".air.toml"]
 
 # ── Stage 3: Runtime ─────────────────────────────────
-FROM alpine:3.24 AS prod
+FROM alpine:3.25 AS prod
 WORKDIR /app
 
 # ca-certificates for any future HTTPS outbound calls.
